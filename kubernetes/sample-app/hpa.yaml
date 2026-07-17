@@ -1,0 +1,25 @@
+# Horizontal Pod Autoscaler — requer o Metrics Server (módulo addons).
+# Escala os PODS; o Cluster Autoscaler escala os NODES quando faltar capacidade.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sample-app
+  namespace: sample-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sample-app
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleDown:
+      # Evita flapping: espera 5 min de métrica estável antes de reduzir.
+      stabilizationWindowSeconds: 300

@@ -1,0 +1,55 @@
+# StatefulSet com volumeClaimTemplates — cada réplica recebe seu próprio
+# volume EBS gp3, criado dinamicamente na AZ do node onde o pod agendar.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: storage-demo
+  namespace: default
+spec:
+  serviceName: storage-demo
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: storage-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: storage-demo
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001 # garante permissão de escrita no volume montado
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: writer
+          image: public.ecr.aws/docker/library/busybox:stable
+          command:
+            - /bin/sh
+            - -c
+            # Escreve um heartbeat no volume — sobrevive a restarts do pod.
+            - 'while true; do echo "$(date) - $(hostname)" >> /data/heartbeat.log; sleep 30; done'
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"] # EBS: um node por vez
+        storageClassName: gp3
+        resources:
+          requests:
+            storage: 5Gi

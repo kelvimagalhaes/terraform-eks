@@ -1,0 +1,39 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+*.tfplan
+tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Backend config contém nomes de recursos por ambiente — use backend.hcl.example como base
+backend.hcl
+
+# IMPORTANTE: .terraform.lock.hcl DEVE ser commitado (garante versões de providers
+# reproduzíveis entre máquinas e CI). Não adicione ele aqui.
+
+# Credenciais e segredos — nunca commitar
+*.pem
+*.key
+.env
+.env.*
+*credentials*
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+
+# Editor / SO
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

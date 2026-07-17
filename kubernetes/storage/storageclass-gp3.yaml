@@ -1,0 +1,23 @@
+# StorageClass gp3 — provisionamento dinâmico via EBS CSI Driver.
+#
+# gp3 é ~20% mais barato que gp2 e permite configurar IOPS/throughput
+# independentemente do tamanho. Volumes sempre criptografados.
+#
+# Para torná-la a default do cluster, remova a marcação da gp2 legada:
+#   kubectl patch storageclass gp2 -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer # cria o volume na AZ onde o pod agendar
+allowVolumeExpansion: true # permite aumentar o PVC sem recriar
+reclaimPolicy: Delete
+parameters:
+  type: gp3
+  encrypted: "true"
+  # Para usar uma CMK própria (exige permissões KMS na role do EBS CSI —
+  # ver var ebs_kms_key_arn no módulo addons):
+  # kmsKeyId: arn:aws:kms:us-east-1:111122223333:key/xxxx

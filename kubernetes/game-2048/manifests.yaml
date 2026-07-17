@@ -1,0 +1,76 @@
+# ==============================================================================
+# game-2048 — smoke test clássico do AWS Load Balancer Controller.
+#
+# Aplicar:   kubectl apply -f manifests.yaml
+# Validar:   kubectl -n game-2048 get ingress   (aguarde o ADDRESS do ALB, ~2min)
+#            curl http://<ADDRESS>
+# Remover:   kubectl delete -f manifests.yaml   (remove também o ALB)
+# ==============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: game-2048
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: game-2048
+  namespace: game-2048
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: game-2048
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: game-2048
+    spec:
+      containers:
+        - name: game-2048
+          image: public.ecr.aws/l6m2t8p7/docker-2048:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: game-2048
+  namespace: game-2048
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: game-2048
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: game-2048
+  namespace: game-2048
+  annotations:
+    # ALB público (internet-facing). Use "internal" para ALB interno.
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    # target-type ip: o ALB aponta direto para os IPs dos pods (sem NodePort).
+    alb.ingress.kubernetes.io/target-type: ip
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: game-2048
+                port:
+                  number: 80

@@ -1,0 +1,12 @@
+# PodDisruptionBudget — protege a disponibilidade durante operações voluntárias
+# (drain de nodes em upgrades, scale-down do Cluster Autoscaler).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sample-app
+  namespace: sample-app
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-app

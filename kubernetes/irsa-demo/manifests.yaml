@@ -1,0 +1,53 @@
+# ==============================================================================
+# irsa-demo — prova o funcionamento do IRSA fim a fim.
+#
+# 1. Crie a role com o módulo irsa (ver README.md deste diretório).
+# 2. Substitua ROLE_ARN abaixo pelo output do Terraform.
+# 3. kubectl apply -f manifests.yaml
+# 4. kubectl -n irsa-demo logs job/irsa-demo
+#    -> deve listar a identidade assumida (a role, não a role do node!)
+# ==============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: irsa-demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: irsa-demo
+  namespace: irsa-demo
+  annotations:
+    # A annotation é o elo Kubernetes -> IAM: o token OIDC desta SA
+    # é trocado por credenciais temporárias desta role via STS.
+    eks.amazonaws.com/role-arn: ROLE_ARN
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: irsa-demo
+  namespace: irsa-demo
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      serviceAccountName: irsa-demo
+      restartPolicy: Never
+      containers:
+        - name: aws-cli
+          image: public.ecr.aws/aws-cli/aws-cli:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "== Identidade assumida (espera-se a role IRSA):"
+              aws sts get-caller-identity
+              echo "== Listando buckets S3 (falha 403 = política de menor privilégio funcionando):"
+              aws s3 ls || true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
